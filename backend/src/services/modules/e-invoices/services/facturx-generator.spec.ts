@@ -471,4 +471,31 @@ describe("embedFacturXXml", () => {
     );
     expect(pdf.subarray(0, 8).toString()).toBe("%PDF-1.7");
   });
+
+  test("adds the sRGB PDF/A OutputIntent required by PDF/A-3", async () => {
+    const base = await PDFDocument.create();
+    base.addPage();
+    const pdf = await embedFacturXXml(
+      Buffer.from(await base.save()),
+      "<rsm:CrossIndustryInvoice/>"
+    );
+
+    const doc = await PDFDocument.load(new Uint8Array(pdf));
+    const intents = doc.catalog.lookup(PDFName.of("OutputIntents")) as any;
+    expect(intents.size()).toBe(1);
+    const intent = doc.context.lookup(intents.get(0)) as any;
+    expect(intent.get(PDFName.of("S"))).toBe(PDFName.of("GTS_PDFA1"));
+    expect(
+      intent.lookup(PDFName.of("OutputConditionIdentifier")).decodeText()
+    ).toBe("sRGB IEC61966-2.1");
+    const profile = intent.lookup(PDFName.of("DestOutputProfile"));
+    expect(profile.dict.get(PDFName.of("N")).asNumber()).toBe(3);
+
+    // Kept as is when the PDF already has one
+    const again = await embedFacturXXml(pdf, "<rsm:CrossIndustryInvoice/>");
+    const reloaded = await PDFDocument.load(new Uint8Array(again));
+    expect(
+      (reloaded.catalog.lookup(PDFName.of("OutputIntents")) as any).size()
+    ).toBe(1);
+  });
 });

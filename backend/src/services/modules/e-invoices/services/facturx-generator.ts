@@ -1,7 +1,14 @@
 import Framework from "#src/platform/index";
 import { Context } from "#src/types";
 import crypto from "crypto";
-import { AFRelationship, PDFDocument, PDFHeader, PDFName } from "pdf-lib";
+import fs from "fs";
+import {
+  AFRelationship,
+  PDFDocument,
+  PDFHeader,
+  PDFName,
+  PDFString,
+} from "pdf-lib";
 import { computePricesFromInvoice } from "@shared/invoices";
 import { EN16931Invoice } from "@shared/en16931-types";
 import { SuperPDPClient } from "../../../../platform/e-invoices/adapters/superpdp/client";
@@ -138,10 +145,40 @@ ${["DocumentFileName", "DocumentType", "Version", "ConformanceLevel"]
 </x:xmpmeta>
 <?xpacket end="w"?>`;
 
+// sRGB IEC61966-2.1 ICC profile (lcms generated, "no copyright, use freely")
+let srgbIccProfile: Buffer | undefined;
+const getSrgbIccProfile = () =>
+  (srgbIccProfile ||= fs.readFileSync(
+    __dirname + "/../../../../../assets/icc/sRGB.icc"
+  ));
+
+/**
+ * Add a PDF/A sRGB OutputIntent if the PDF has none. Without it, the DeviceRGB
+ * colours and the transparency of the PDF rendered by react-pdf break PDF/A-3
+ * (ISO 19005-3 6.2.4.3 and 6.2.10), and validators refuse the Factur-X.
+ */
+function addSrgbOutputIntent(doc: PDFDocument) {
+  if (doc.catalog.has(PDFName.of("OutputIntents"))) return;
+  const profile = doc.context.flateStream(getSrgbIccProfile(), { N: 3 });
+  const outputIntent = doc.context.obj({
+    Type: "OutputIntent",
+    S: "GTS_PDFA1",
+    OutputConditionIdentifier: PDFString.of("sRGB IEC61966-2.1"),
+    Info: PDFString.of("sRGB IEC61966-2.1"),
+    RegistryName: PDFString.of("http://www.color.org"),
+    DestOutputProfile: doc.context.register(profile),
+  });
+  doc.catalog.set(
+    PDFName.of("OutputIntents"),
+    doc.context.obj([doc.context.register(outputIntent)])
+  );
+}
+
 /**
  * Embed the CII XML in a PDF (Factur-X): factur-x.xml attachment (associated
- * file, /AFRelationship /Data) and Factur-X metadata. Same result as the
- * SuperPDP conversion, without calling it.
+ * file, /AFRelationship /Data), Factur-X metadata and the sRGB OutputIntent
+ * required by PDF/A-3. Same result as the SuperPDP conversion, without
+ * calling it.
  *
  * @param pdfBuffer - The base PDF file
  * @param xml - The CII XML
@@ -165,6 +202,7 @@ export async function embedFacturXXml(
     Subtype: "XML",
   });
   doc.catalog.set(PDFName.of("Metadata"), doc.context.register(metadata));
+  addSrgbOutputIntent(doc);
   doc.context.header = PDFHeader.forVersion(1, 7); // PDF/A-3 is based on PDF 1.7
   return Buffer.from(await doc.save());
 }
