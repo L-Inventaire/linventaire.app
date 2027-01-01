@@ -2,19 +2,39 @@ import { useCallback, useEffect } from "react";
 
 let currentTarget: null | Element = null;
 
+// data-tooltip can carry user-controlled data (contact/user names, tags, file
+// names...). It is injected below as innerHTML, so it MUST be HTML-escaped first
+// to avoid stored DOM XSS (e.g. a user whose full_name is "<img onerror=...>"
+// would run script in any other member's session on hover).
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function showTooltip(that: any) {
-  let tooltipText = that.getAttribute("data-tooltip");
+  const rawTooltipText = that.getAttribute("data-tooltip");
   const position = that.getAttribute("data-position") || "top";
   const tooltip = document.createElement("div");
   tooltip.className = `tooltip bg-white text-black dark:bg-slate-900 dark:text-white shadow-lg text-sm border-[0.5px] border-slate-100 dark:border-slate-700 rounded tooltip-${position}`;
 
-  // Apply some markdown-like formatting
-  tooltipText = tooltipText.replace(/`([^`]+)`/gm, (_: any, p1: string) => {
-    return `<span class='font-mono border-[0.5px] border-slate-100 dark:border-slate-800 rounded px-1 shadow-sm'>${p1}</span>`;
-  });
-
-  tooltip.innerHTML =
-    `${tooltipText}` === "true" ? that.innerHTML : tooltipText;
+  if (`${rawTooltipText}` === "true") {
+    // Mirror the element's own, already React-rendered (and thus escaped) DOM
+    tooltip.innerHTML = that.innerHTML;
+  } else {
+    // Escape first, THEN apply the markdown-like `code` formatting so the only
+    // markup that reaches innerHTML is the span we control.
+    const escaped = escapeHtml(`${rawTooltipText ?? ""}`);
+    tooltip.innerHTML = escaped.replace(
+      /`([^`]+)`/gm,
+      (_: any, p1: string) => {
+        return `<span class='font-mono border-[0.5px] border-slate-100 dark:border-slate-800 rounded px-1 shadow-sm'>${p1}</span>`;
+      }
+    );
+  }
 
   that.addEventListener("click", () => {
     const clickedText = that.getAttribute("data-click");

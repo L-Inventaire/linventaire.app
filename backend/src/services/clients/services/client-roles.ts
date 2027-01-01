@@ -100,6 +100,24 @@ const cache = new NodeCache({ stdTTL: 60 });
 export const invalidateRolesCache = (userId: string, clientId: string) =>
   cache.del(userId + "_" + clientId);
 
+/**
+ * Pure authorization decision used by checkRoles.
+ *
+ * Security: an empty `required` list means "must be a member of this company"
+ * (i.e. have at least one effective role), NOT "always allowed". Without the
+ * `effectiveRoles.length > 0` guard, `![].some(...)` is always true, so
+ * checkClientRoles([]) (used e.g. by GET /clients/:id and GET /clients/:id/users)
+ * would let ANY authenticated user read another tenant's company info and the
+ * names/emails of its members. A non-member has no roles: getRoles returns []
+ * without an active membership and impliedRoles([]) stays empty.
+ */
+export const satisfiesRoles = (
+  effectiveRoles: string[],
+  required: Role[]
+): boolean =>
+  effectiveRoles.length > 0 &&
+  !required.some((role) => !effectiveRoles.includes(role));
+
 export const checkRoles = async (
   ctx: Context,
   clientId: string,
@@ -116,7 +134,7 @@ export const checkRoles = async (
   // Checked on every call (not cached with roles) as the IP can change between requests
   await checkIpAccessOrThrow(ctx, clientId, userRoles);
   userRoles = impliedRoles(userRoles as any);
-  const value = !roles.some((role) => !userRoles.includes(role));
+  const value = satisfiesRoles(userRoles, roles);
 
   if (throwIfNot && !value) {
     throw NotFoundError(
