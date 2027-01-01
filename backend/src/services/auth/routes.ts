@@ -13,15 +13,23 @@ import { BadRequestError } from "../../types";
 import { createRateLimiter, RateLimiterAbstract } from "../rate-limiter";
 
 // Brute-force protection for credential/OTP verification: much stricter than the
-// global gateway limiter. Keyed by the targeted identity (email/phone) AND by IP
-// so neither a single account nor a single source can be hammered. Codes are
-// short-lived (OTP) or TOTP, so a handful of attempts per window is plenty for a
-// legitimate user while making online guessing impractical.
-let mfaRateLimiter: RateLimiterAbstract | null = null;
+// global gateway limiter. Two buckets so neither a single account nor a single
+// source can be hammered, without blocking legitimate users who share an IP
+// (office / NAT): a tight per-identity bucket (the real anti-brute-force guard)
+// and a looser per-IP bucket (anti-spray). Codes are short-lived (OTP) or TOTP,
+// so these budgets are ample for a legitimate user.
+let mfaIdentityLimiter: RateLimiterAbstract | null = null;
+let mfaIpLimiter: RateLimiterAbstract | null = null;
 const consumeMfaRateLimit = async (req: any) => {
-  if (!mfaRateLimiter) {
-    mfaRateLimiter = await createRateLimiter("mfa-validate", {
+  if (!mfaIdentityLimiter) {
+    mfaIdentityLimiter = await createRateLimiter("mfa-validate-id", {
       points: 10,
+      duration: 300,
+    });
+  }
+  if (!mfaIpLimiter) {
+    mfaIpLimiter = await createRateLimiter("mfa-validate-ip", {
+      points: 50,
       duration: 300,
     });
   }
@@ -35,10 +43,12 @@ const consumeMfaRateLimit = async (req: any) => {
   )
     .toString()
     .toLowerCase();
-  const keys = [`ip:${ip}`];
-  if (identity) keys.push(`id:${method}:${identity}`);
+  const consumers = [mfaIpLimiter.consume(`ip:${ip}`)];
+  if (identity) {
+    consumers.push(mfaIdentityLimiter.consume(`id:${method}:${identity}`));
+  }
   try {
-    await Promise.all(keys.map((k) => mfaRateLimiter!.consume(k)));
+    await Promise.all(consumers);
   } catch (e) {
     throw BadRequestError("Too many attempts, please try again later");
   }

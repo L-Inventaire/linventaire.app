@@ -16,6 +16,11 @@ export const suggestions = async (
   if (!(await isTableAvailable(ctx, table, "READ")))
     throw BadRequestError("Invalid object type");
 
+  // `query` is optional: normalise to a string so the reference-column branch
+  // below (query.trim()/query.split()) does not crash with a 500 when it is
+  // omitted. Empty stays falsy, preserving the "no filter" behaviour.
+  query = query || "";
+
   // Defense-in-depth: `column` is interpolated into the SQL (as an identifier
   // and as a JSON path), only the query value is bound as a parameter. The
   // schema lookup below already rejects unknown columns, but we also strictly
