@@ -368,15 +368,15 @@ export default (router: Router) => {
     );
 
     if (!signingSession) {
-      throw new Error("Signing session not found");
+      return res.status(404).json({ error: "Signing session not found" });
     }
 
     if (signingSession.expired === true) {
-      throw new Error("Signing session is expired");
+      return res.status(400).json({ error: "Signing session is expired" });
     }
 
     if (signingSession.recipient_role !== "signer") {
-      throw new Error("Recipient is not a signer");
+      return res.status(400).json({ error: "Recipient is not a signer" });
     }
 
     if (signingSession.state === "sent" || signingSession.state === "signed") {
@@ -390,7 +390,7 @@ export default (router: Router) => {
     }
 
     if (invoice.type === "invoices") {
-      throw new Error("Cannot sign invoice");
+      return res.status(400).json({ error: "Cannot sign invoice" });
     }
 
     const options = req.body.options;
@@ -470,11 +470,11 @@ export default (router: Router) => {
     );
 
     if (!signingSession) {
-      throw new Error("Signing session not found");
+      return res.status(404).json({ error: "Signing session not found" });
     }
 
     if (signingSession.expired === true) {
-      throw new Error("Signing session is expired");
+      return res.status(400).json({ error: "Signing session is expired" });
     }
 
     // No need to view if already viewed or signed
@@ -554,11 +554,11 @@ export default (router: Router) => {
     );
 
     if (!signingSession) {
-      throw new Error("Signing session not found");
+      return res.status(404).json({ error: "Signing session not found" });
     }
 
     if (signingSession.expired === true) {
-      throw new Error("Signing session is expired");
+      return res.status(400).json({ error: "Signing session is expired" });
     }
 
     // No need to sign if already completed or cancelled
@@ -602,11 +602,11 @@ export default (router: Router) => {
     );
 
     if (!signingSession) {
-      throw new Error("Signing session not found");
+      return res.status(404).json({ error: "Signing session not found" });
     }
 
     if (signingSession.expired === true) {
-      throw new Error("Signing session is expired");
+      return res.status(400).json({ error: "Signing session is expired" });
     }
 
     // No need to cancel if already signed or cancelled
@@ -692,15 +692,15 @@ export default (router: Router) => {
     );
 
     if (!signingSession) {
-      throw new Error("Signing session not found");
+      return res.status(404).json({ error: "Signing session not found" });
     }
 
     if (signingSession.expired === true) {
-      throw new Error("Signing session is expired");
+      return res.status(400).json({ error: "Signing session is expired" });
     }
 
     if (signingSession.state !== "signed") {
-      throw new Error("Document not signed yet");
+      return res.status(400).json({ error: "Document not signed yet" });
     }
 
     if (!signingSession.external_id) {
