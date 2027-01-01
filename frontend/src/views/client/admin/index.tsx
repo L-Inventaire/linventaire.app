@@ -2,6 +2,7 @@ import { InputLabel } from "@atoms/input/input-decoration-label";
 import { Select } from "@atoms/input/input-select";
 import { Input } from "@atoms/input/input-text";
 import { BaseSmall, Info } from "@atoms/text";
+import { ADMIN_IP_NOT_ALLOWED } from "@features/admin/api-client";
 import { useAdminTenants } from "@features/admin/hooks";
 import { Tenant } from "@features/admin/types";
 import { ROUTES, getRoute } from "@features/routes";
@@ -20,6 +21,7 @@ import {
   formatDate,
   getActivityStatus,
 } from "./components";
+import { AdminIpBlocked } from "./ip-access";
 
 const PER_PAGE = 20;
 
@@ -82,6 +84,16 @@ const AdminTenants = () => {
   }, [data, search, status, pagination.orderBy, pagination.order]);
 
   const summary = data?.summary;
+
+  // Current IP not authorized for platform administration: offer the
+  // email-based IP authorization flow instead of the raw error.
+  const ipBlocked =
+    (error as (Error & { code?: string }) | null)?.code ===
+      ADMIN_IP_NOT_ALLOWED ||
+    (error as Error | null)?.message?.includes(ADMIN_IP_NOT_ALLOWED);
+  if (ipBlocked) {
+    return <AdminIpBlocked />;
+  }
 
   return (
     <div className="w-full max-w-6xl mx-auto mt-6">

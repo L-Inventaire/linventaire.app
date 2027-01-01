@@ -11,6 +11,10 @@ export const UsersDefinition: TableDefinition = {
     role: "VARCHAR(64)",
     full_name: "VARCHAR(64)",
     preferences: "JSONB",
+    // Platform-administration IP allowlist (SYSADMIN only). Access to the admin
+    // pages is restricted to these IPs; a new IP is added only after the admin
+    // authorizes it from a one-time link emailed to their account address.
+    admin_security: "JSONB",
     display_name: "VARCHAR(64)",
     operation: "VARCHAR(64)",
   },
@@ -32,7 +36,14 @@ export default class Users {
 
   public full_name: string;
   public preferences: Preferences;
+  public admin_security?: AdminSecurity;
 }
+
+export type AdminSecurity = {
+  ip_restriction?: {
+    allowed_ips?: string[];
+  };
+};
 
 type MFA = {
   id: string;
