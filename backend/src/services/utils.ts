@@ -11,6 +11,8 @@ import Contacts from "./modules/contacts/entities/contacts";
 import { getUnitCode } from "@shared/consts";
 import { authenticateApiKey, isApiKey } from "./developers/services/api-keys";
 import { DateTime } from "luxon";
+import { ALLOWED_ORIGINS } from "../platform/allowed-origins";
+import { securityHeaders } from "./security-headers";
 
 const getTrustProxy = () => {
   const value = config.has("server.trust_proxy")
@@ -50,12 +52,13 @@ export function secureExpress() {
   const app = express();
   app.use(
     cors({
-      origin: /(localhost:[0-9]+|.+\.linventaire\.app|linventaire\.app)$/,
+      origin: ALLOWED_ORIGINS,
       credentials: true,
       maxAge: 86400,
     })
   );
   app.disable("x-powered-by");
+  app.use(securityHeaders);
   // Needed to get the real client IP (req.ip) behind nginx / load balancers
   app.set("trust proxy", getTrustProxy());
   app.use((req, res, next) => {

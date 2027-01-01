@@ -11,7 +11,8 @@ import ClientsUsers from "../entities/clients-users";
 import Clients from "../entities/clients";
 import Services from "../../../services";
 import _ from "lodash";
-import { checkIpAccessOrThrow, IP_NOT_ALLOWED } from "./ip-restriction";
+import { checkUserIpAccessOrThrow } from "../../users/services/ip-access";
+import { checkApiIpAccessOrThrow, IP_NOT_ALLOWED } from "./ip-restriction";
 
 export const getInvitations = async (ctx: Context) => {
   const user = await Services.Users.getUser(
@@ -52,6 +53,20 @@ export const getClients = async (ctx: Context, id?: string) => {
   const result: (ClientsUsers & { client?: Clients; ip_blocked?: boolean })[] =
     await Promise.all(
       clients.map(async (client) => {
+        // Invitation (user_id is an email): no role yet, so the user only gets
+        // what is needed to recognize the company
+        if (client.user_id?.includes("@") && ctx.role !== "SYSTEM") {
+          const full = await getClient(
+            { ...ctx, role: "SYSTEM" },
+            client.client_id
+          );
+          client.client = {
+            id: full.id,
+            company: full.company,
+            preferences: _.pick(full.preferences, "logo"),
+          } as Clients;
+          return client;
+        }
         try {
           client.client = await getClient(ctx, client.client_id);
           return client;
@@ -132,7 +147,11 @@ export const checkRoles = async (
     cache.set(ctx.id + "_" + clientId, userRoles);
   }
   // Checked on every call (not cached with roles) as the IP can change between requests
-  await checkIpAccessOrThrow(ctx, clientId, userRoles);
+  if (ctx.role === "API") {
+    await checkApiIpAccessOrThrow(ctx, clientId, userRoles);
+  } else {
+    await checkUserIpAccessOrThrow(ctx);
+  }
   userRoles = impliedRoles(userRoles as any);
   const value = satisfiesRoles(userRoles, roles);
 

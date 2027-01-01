@@ -1,4 +1,5 @@
 import Env from "@config/environment";
+import { detectIpNotAllowed } from "../auth/ip-access";
 import { AuthJWT } from "../auth/jwt";
 
 export const fetchServer = async (
@@ -12,6 +13,7 @@ export const fetchServer = async (
     "Content-Type": "application/json",
   };
   const data = await fetch(domain + url, options);
+  await detectIpNotAllowed(data);
   return data;
 };
 

@@ -29,7 +29,7 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter var", ...defaultTheme.fontFamily.sans],
+        sans: ["Inter Variable", ...defaultTheme.fontFamily.sans],
       },
       boxShadow: {
         sm: "0 1px 2px rgba(0, 0, 0, 0.07)",

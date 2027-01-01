@@ -6,6 +6,7 @@ import Link from "@atoms/link";
 import { Info } from "@atoms/text";
 import { ClientsApiClient } from "@features/clients/api-client/api-client";
 import { useClients } from "@features/clients/state/use-clients";
+import { Security } from "@features/clients/types/clients";
 import { Heading } from "@radix-ui/themes";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -19,12 +20,15 @@ const parseList = (value: string) =>
     .map((a) => a.trim())
     .filter(Boolean);
 
-// Only owners (CLIENT_MANAGE) can see and edit this section, and they are never restricted
+// Only owners (CLIENT_MANAGE) can see and edit this section
 export const IpRestrictionSettings = () => {
   const { client: clientUser, update, loading } = useClients();
   const restriction = clientUser?.client?.security?.ip_restriction;
 
-  const [enabled, setEnabled] = useState(false);
+  const savedIps = (restriction?.allowed_ips || []).join(", ");
+
+  const [enabled, setEnabled] = useState(true);
+  const [includeApi, setIncludeApi] = useState(false);
   const [allowedIps, setAllowedIps] = useState("");
   const [myIp, setMyIp] = useState("");
 
@@ -33,24 +37,24 @@ export const IpRestrictionSettings = () => {
   }, []);
 
   useEffect(() => {
-    setEnabled(!!restriction?.enabled);
-    setAllowedIps((restriction?.allowed_ips || []).join(", "));
-  }, [restriction?.enabled, restriction?.allowed_ips?.join(",")]);
+    setEnabled(restriction?.enabled !== false);
+    setIncludeApi(!!restriction?.include_api);
+    setAllowedIps(savedIps);
+  }, [restriction?.enabled, restriction?.include_api, savedIps]);
 
   const list = parseList(allowedIps);
   const invalid = list.filter((ip) => !IP_ENTRY.test(ip));
 
   return (
-    <div className="mt-8 mb-8">
+    <div className="mb-8">
       <Heading size="6" className="mb-2">
-        Restriction d'accès par adresse IP
+        Validation des nouvelles adresses IP
       </Heading>
       <Info className="block mb-4">
-        Lorsque cette option est activée, les collaborateurs ne peuvent accéder
-        à l'entreprise que depuis les adresses IP autorisées. Cela s'applique
-        aussi à leurs clés API (les appels depuis une autre adresse sont
-        refusés) et à leurs webhooks (qui ne sont plus envoyés). Les
-        administrateurs ne sont jamais restreints.
+        Lorsqu'un collaborateur se connecte depuis une adresse IP inconnue, il
+        doit d'abord l'autoriser avec un lien envoyé par e-mail. La première
+        adresse utilisée est acceptée automatiquement. Une adresse autorisée
+        par un collaborateur l'est pour toute l'entreprise.
         {myIp && (
           <>
             {" "}
@@ -60,7 +64,7 @@ export const IpRestrictionSettings = () => {
       </Info>
 
       <Checkbox
-        label="Restreindre l'accès aux adresses IP autorisées"
+        label="Demander une validation par e-mail pour chaque nouvelle adresse IP"
         value={enabled}
         onChange={setEnabled}
         disabled={loading}
@@ -93,12 +97,14 @@ export const IpRestrictionSettings = () => {
               Adresses invalides : {invalid.join(", ")}
             </Info>
           )}
-          {!list.length && (
-            <Info className="block mt-1 text-orange-500">
-              Aucune adresse autorisée : seuls les administrateurs pourront
-              accéder à l'entreprise.
-            </Info>
-          )}
+          <div className="mt-4">
+            <Checkbox
+              label="Bloquer aussi les clés API et les webhooks des collaborateurs (hors administrateurs) en dehors de ces adresses"
+              value={includeApi}
+              onChange={setIncludeApi}
+              disabled={loading}
+            />
+          </div>
         </>
       )}
 
@@ -112,7 +118,12 @@ export const IpRestrictionSettings = () => {
             try {
               await update(clientUser.client_id, {
                 security: {
-                  ip_restriction: { enabled, allowed_ips: list },
+                  ip_restriction: {
+                    enabled,
+                    include_api: includeApi,
+                    // Don't overwrite the addresses authorized in the meantime
+                    ...(allowedIps !== savedIps ? { allowed_ips: list } : {}),
+                  } as Security["ip_restriction"],
                 },
               });
             } catch (e: any) {

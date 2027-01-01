@@ -1,6 +1,15 @@
 import { fetchServer } from "@features/utils/fetch-server";
 
 export class AuthApiClient {
+  static authorizeIp = async (token: string) => {
+    const response = await fetchServer(`/api/users/v1/users/authorize-ip`, {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+    if (!response.ok) throw new Error("Invalid link");
+    return (await response.json()) as { success: boolean; ip: string };
+  };
+
   static getAvailableMFAs = async (email?: string) => {
     const response = await fetchServer(`/api/auth/v1/mfa/methods`, {
       method: "POST",
@@ -135,6 +144,7 @@ export class AuthApiClient {
         method: "app" | "phone" | "email" | "password";
       }[];
       error?: string;
+      code?: string;
       need_fa2_validation_token?: boolean;
     };
   };

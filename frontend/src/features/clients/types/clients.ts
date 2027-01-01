@@ -11,8 +11,6 @@ export type ClientsUsers = {
   roles: { list: Role[] };
   client: Clients;
   active: boolean;
-  // Access denied because the user's IP is not in the company's allowlist
-  ip_blocked?: boolean;
 };
 
 export type ClientsUserWithUser = ClientsUsers & {
@@ -104,6 +102,12 @@ export type Clients = {
   smtp: SmtpOptions;
   security?: Security;
 
+  // Read only. Missing for the companies created before it existed (finalized)
+  onboarding?: {
+    status: "pending" | "completed" | "postponed";
+    updated_at: number;
+  };
+
   // Default accounting accounts (when the article has none, and VAT accounts)
   accounting?: ClientAccounting;
 };
@@ -112,6 +116,7 @@ export type Clients = {
 export type Security = {
   ip_restriction: {
     enabled: boolean;
+    include_api?: boolean; // Also for the API keys and webhooks
     allowed_ips: string[]; // Single IPs or CIDR ranges
   };
 };

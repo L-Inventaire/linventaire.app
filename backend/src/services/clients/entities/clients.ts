@@ -34,15 +34,26 @@ export default class Clients {
   service_items = new ServiceItems();
   smtp: SmtpOptions = {} as any;
   security = new Security();
+
+  // Creation steps, see services/onboarding.ts. Managed by the server only
+  onboarding?: Onboarding = new Onboarding();
+}
+
+export class Onboarding {
+  // postponed: the SuperPDP verification will be done later with the support
+  status: "pending" | "completed" | "postponed" = "completed";
+  updated_at = 0;
 }
 
 export class Security {
-  // When enabled, only owners (CLIENT_MANAGE) can access the company from an IP outside allowed_ips
+  // When enabled, the members must authorize each new IP they connect from, with a link sent by
+  // email. allowed_ips are trusted for all the members.
   ip_restriction = new IpRestriction();
 }
 
 class IpRestriction {
-  enabled = false;
+  enabled = true;
+  include_api?: boolean = false; // Also refuse the API keys and webhooks (except of the owners) outside allowed_ips
   allowed_ips: string[] = ["string"]; // Single IPs or CIDR ranges (IPv4 / IPv6)
 }
 
@@ -211,6 +222,7 @@ export const ClientsDefinition: TableDefinition = {
     service_items: "JSONB",
     smtp: "JSONB",
     security: "JSONB",
+    onboarding: "JSONB",
     accounting: "JSONB",
   },
   pk: ["id"],

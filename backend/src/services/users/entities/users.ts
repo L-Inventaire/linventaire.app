@@ -11,10 +11,9 @@ export const UsersDefinition: TableDefinition = {
     role: "VARCHAR(64)",
     full_name: "VARCHAR(64)",
     preferences: "JSONB",
-    // Platform-administration IP allowlist (SYSADMIN only). Access to the admin
-    // pages is restricted to these IPs; a new IP is added only after the admin
-    // authorizes it from a one-time link emailed to their account address.
-    admin_security: "JSONB",
+    // IPs the user can connect from: the first one used, then those authorized
+    // from the link sent by email (see services/ip-access.ts)
+    security: "JSONB",
     display_name: "VARCHAR(64)",
     operation: "VARCHAR(64)",
   },
@@ -36,10 +35,10 @@ export default class Users {
 
   public full_name: string;
   public preferences: Preferences;
-  public admin_security?: AdminSecurity;
+  public security?: UserSecurity;
 }
 
-export type AdminSecurity = {
+export type UserSecurity = {
   ip_restriction?: {
     allowed_ips?: string[];
   };

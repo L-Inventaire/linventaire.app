@@ -9,6 +9,7 @@ import {
 import platform from "../../../platform";
 import Services from "../../../services";
 import Users, { UsersDefinition } from "../../users/entities/users";
+import { checkUserIpAccessOrThrow } from "../../users/services/ip-access";
 import { AuthValidationJwtPayload } from "../types";
 
 const expirationByType = {
@@ -152,6 +153,9 @@ export const extendOrUpdateToken = async (
     );
     return { ...methods, need_fa2_validation_token: true };
   }
+
+  // All the factors are verified: no session from an IP the user didn't authorize
+  await checkUserIpAccessOrThrow(ctx);
 
   return {
     token: newToken,

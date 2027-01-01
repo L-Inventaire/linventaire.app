@@ -12,6 +12,8 @@ import {
 import ClientsUsers, { Role } from "./clients/entities/clients-users";
 import { Ctx } from "./utils";
 import Clients from "./clients";
+import { checkCompanyOrThrow } from "./clients/services/onboarding";
+import { checkUserIpAccessOrThrow } from "./users/services/ip-access";
 
 export const checkRoleFromCtxOrThrow = (
   ctx: Context,
@@ -52,12 +54,24 @@ export const checkApiKeyScopeOrThrow = (req: Express.Request, ctx: Context) => {
   }
 };
 
+type CheckRoleOptions = {
+  // Available before the user belongs to a finalized company
+  onboarding?: boolean;
+};
+
 export const checkRoleAny =
-  (roles: Context["role"][]) =>
+  (roles: Context["role"][], options: CheckRoleOptions = {}) =>
   async (req: Express.Request, res: Express.Response, next: () => void) => {
     const ctx = Ctx.get(req)!.context;
     checkRoleFromCtxOrThrow(ctx, roles);
     checkApiKeyScopeOrThrow(req, ctx);
+    // Public routes stay available from any IP
+    if (!roles.includes("NOTHING")) {
+      await checkUserIpAccessOrThrow(ctx);
+      if (!options.onboarding) {
+        await checkCompanyOrThrow(ctx, req.params.clientId);
+      }
+    }
     if (ctx.client_id && ctx.id) {
       await loadPermissions(req);
     }
@@ -128,7 +142,8 @@ export const checkMfa =
     next();
   };
 
-export const checkRole = (role: Context["role"]) => checkRoleAny([role]);
+export const checkRole = (role: Context["role"], options?: CheckRoleOptions) =>
+  checkRoleAny([role], options);
 
 // Account level actions (authentication, api keys management, invitations...)
 // must be done by the user itself, not through an api key.

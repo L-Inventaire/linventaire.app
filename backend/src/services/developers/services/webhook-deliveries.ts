@@ -91,7 +91,7 @@ const canOwnerRead = async (
   document: any
 ) => {
   const ownerCtx = {
-    ...createContext(webhook.user_id, "USER"),
+    ...createContext(webhook.user_id, "API"),
     client_id: webhook.client_id,
   };
   try {

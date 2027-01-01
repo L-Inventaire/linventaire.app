@@ -4,6 +4,7 @@ import { default as Framework, default as platform } from "../../../platform";
 import { Logger } from "../../../platform/logger-db";
 import { checkClientRoles, checkRole } from "../../../services/common";
 import { Ctx } from "../../../services/utils";
+import { Context } from "../../../types";
 import { InternalApplicationService } from "../../types";
 import { FilesDefinition, Files as FilesType } from "./entities/files";
 import { download, thumbnail, upload } from "./services/files";
@@ -48,6 +49,19 @@ export default class Files implements InternalApplicationService {
       }
     );
 
+    // Several rows can share the same key (see files-delete-triggers), any of
+    // them describes the stored object.
+    const findFile = (
+      ctx: Context,
+      params: { clientId?: string; key?: string }
+    ) =>
+      db.selectOne<FilesType>(
+        ctx,
+        FilesDefinition.name,
+        { key: params.key, client_id: params.clientId },
+        { ignoreSingleCheck: true }
+      );
+
     // /download/:key
     // NOTE: these file endpoints are unauthenticated capability URLs: access
     // relies on the unguessable UUIDv4 `key` (and the client_id path segment).
@@ -61,10 +75,7 @@ export default class Files implements InternalApplicationService {
       // (they would let an attacker force an executable Content-Type and get
       // stored XSS on the API domain via ?preview=1). Read the authoritative
       // metadata from the file row instead.
-      const fileRow = await db.selectOne<FilesType>(ctx, FilesDefinition.name, {
-        key: req.params.key as string,
-        client_id: req.params.clientId,
-      });
+      const fileRow = await findFile(ctx, req.params);
       if (!fileRow) return res.status(404).json({ error: "Not found" });
 
       res.setHeader("Content-Type", fileRow.mime || "application/octet-stream");
@@ -92,6 +103,13 @@ export default class Files implements InternalApplicationService {
     // /thumbnails/:key
     router.get("/:clientId/thumbnails/:key", async (req, res) => {
       const ctx = Ctx.get(req)!.context;
+
+      // Unknown keys are a 404, not a storage error. A missing object for a file
+      // that should have a thumbnail is still reported as an error.
+      const fileRow = await findFile(ctx, req.params);
+      if (!fileRow?.has_thumbnail)
+        return res.status(404).json({ error: "Not found" });
+
       res.setHeader("Content-Type", "image/png");
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Content-Disposition", `inline`);

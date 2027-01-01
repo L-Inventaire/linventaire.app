@@ -1,5 +1,6 @@
 import React from "react";
 import PhoneInput from "react-phone-number-input";
+import flags from "react-phone-number-input/flags";
 import "react-phone-number-input/style.css";
 import { useCurrentClient } from "@features/clients/state/use-clients";
 import { getDefaultCountry } from "@features/utils/location";
@@ -35,6 +36,7 @@ export default function InputPhone(props: {
 
   return (
     <PhoneInput
+      flags={flags} // Otherwise loaded from an external website
       disabled={props.disabled || props.readonly}
       className={twMerge(
         inputClassName,

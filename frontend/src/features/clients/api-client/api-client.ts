@@ -60,6 +60,15 @@ export class ClientsApiClient {
     return data as ClientsUsers;
   };
 
+  // The support contacts the user to do the SuperPDP verification later
+  static postponeOnboarding = async (clientId: string) => {
+    const response = await fetchServer(
+      `/api/clients/v1/clients/${clientId}/onboarding/postpone`,
+      { method: "POST" }
+    );
+    if (!response.ok) throw new Error("Error postponing the onboarding");
+  };
+
   static getUsers = async (clientId: string) => {
     const response = await fetchServer(
       `/api/clients/v1/clients/${clientId}/users`

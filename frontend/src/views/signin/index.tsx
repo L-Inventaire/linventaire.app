@@ -4,6 +4,7 @@ import { useHasAccess } from "@features/access";
 import { useAuth } from "@features/auth/state/use-auth";
 import { useClients } from "@features/clients/state/use-clients";
 import { ROUTES, getRoute } from "@features/routes";
+import { getSafeRedirect } from "@features/utils/safe-redirect";
 import { loadReCaptcha } from "@features/utils/captcha";
 import { ReactNode, useCallback, useEffect } from "react";
 import { Route, useNavigate } from "react-router-dom";
@@ -56,7 +57,7 @@ const useRedirectToApp = () => {
       }
       // Check if we have a "redirect" query parameter
       const urlParams = new URLSearchParams(window.location.search);
-      const redirect = urlParams.get("redirect");
+      const redirect = getSafeRedirect(urlParams.get("redirect"));
       if (redirect) document.location = redirect;
       else if (hasAccess("ACCOUNTING_READ"))
         document.location = getRoute(ROUTES.Home, { client: bestClient });

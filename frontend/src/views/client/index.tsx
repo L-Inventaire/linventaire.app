@@ -11,7 +11,6 @@ import { useCustomersConfiguration } from "@features/customers/configuration";
 import { ROUTES, getRoute, useRoutes } from "@features/routes";
 import { useTagConfiguration } from "@features/tags/configuration";
 import { useNavigationHistory } from "@features/utils/hooks/use-navigation-history";
-import { SetupFeaturebase } from "@views/featurebase";
 import { Modals } from "@views/modals";
 import { useEffect } from "react";
 import { Navigate, Outlet, Route, useNavigate } from "react-router-dom";
@@ -20,7 +19,6 @@ import { twMerge } from "tailwind-merge";
 import { DevPage } from "./_dev";
 import { AdminTenantsPage } from "./admin";
 import { AdminTenantPage } from "./admin/tenant";
-import { IpBlockedView } from "./no-client/ip-blocked";
 import { Header, ResponsiveMenuAtom } from "./_layout/header";
 import { SecondSideBar } from "./_layout/second-sidebar";
 import { SideBar } from "./_layout/sidebar";
@@ -57,6 +55,7 @@ import { StockPage } from "./modules/stock";
 import { StockItemsEditPage } from "./modules/stock/edit";
 import { StockItemsFromPage } from "./modules/stock/from";
 import { StockItemsViewPage } from "./modules/stock/view";
+import { FinalizeCompanyView } from "./no-client/finalize";
 import { NoClientView } from "./no-client";
 import { ApiPage } from "./settings/api";
 import { AccountingSettingsPage } from "./settings/accounting";
@@ -199,6 +198,27 @@ export const BackOfficeRoutes = () => {
 };
 
 export const Layout = () => {
+  const { user, logout } = useAuth();
+  const { client, clients, loading } = useClients();
+  const navigate = useNavigate();
+  const mustJoinCompany = !!user?.id && !loading && clients.length === 0;
+
+  useEffect(() => {
+    if (!user?.id) logout();
+    else if (mustJoinCompany) navigate(ROUTES.JoinCompany);
+  }, [user?.id, mustJoinCompany]);
+
+  if (!user?.id || clients.length === 0) return <></>;
+
+  // Nothing else can be used (nor is answered by the server) until then
+  if (client?.client?.onboarding?.status === "pending") {
+    return <FinalizeCompanyView />;
+  }
+
+  return <AppLayout />;
+};
+
+const AppLayout = () => {
   useCustomersConfiguration();
   useTagConfiguration();
   const { maps } = useInvoiceMaps();
@@ -206,10 +226,8 @@ export const Layout = () => {
   const [menuOpen, setMenuOpen] = useRecoilState(ResponsiveMenuAtom);
   useNavigationHistory();
   useWebsockets();
-  const { user, logout } = useAuth();
-  const { client, clients, loading } = useClients();
+  const { client } = useClients();
   const afterSignupOrNewCompany = useRecoilValue(DidCreateCompanyOrSignupAtom);
-  const navigate = useNavigate();
   useRoutes();
 
   // Used for useRedirectToApp
@@ -217,30 +235,12 @@ export const Layout = () => {
     if (client?.client_id) localStorage.setItem("client_id", client?.client_id);
   }, [client?.client_id]);
 
-  if (!user?.id) {
-    logout();
-    return <></>;
-  }
-
-  if (clients.length === 0) {
-    if (!loading) {
-      navigate(ROUTES.JoinCompany);
-    }
-
-    return <></>;
-  }
-
-  if (client?.ip_blocked) {
-    return <IpBlockedView />;
-  }
-
   if (!Object.keys(maps?.units || {})?.length) {
     return <></>;
   }
 
   return (
     <>
-      <SetupFeaturebase clientUser={client} />
       {afterSignupOrNewCompany && <Confetti />}
       <div
         className={twMerge(

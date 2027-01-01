@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { checkMfa, checkRole, denyApiKeys } from "../common";
 import { Ctx } from "../utils";
+import { authorizeIp } from "./services/ip-access";
 import { deleteMfa, getMfas, upsertMfa } from "./services/mfas";
 import { signup } from "./services/signup";
 import {
@@ -37,6 +38,11 @@ export default (router: Router) => {
     res.json(await signup(ctx, req.body));
   });
 
+  // Link sent by email when connecting from an unknown IP
+  router.post("/users/authorize-ip", checkRole("NOTHING"), async (req, res) => {
+    res.json(await authorizeIp(req.body?.token));
+  });
+
   router.get(
     "/users/mfa",
     checkRole("USER"),
@@ -62,7 +68,7 @@ export default (router: Router) => {
     }
   );
 
-  router.get("/users/me", checkRole("USER"), async (req, res) => {
+  router.get("/users/me", checkRole("USER", { onboarding: true }), async (req, res) => {
     const ctx = Ctx.get(req)!.context;
     res.json(await getSelf(ctx));
   });
@@ -79,7 +85,7 @@ export default (router: Router) => {
 
   router.post(
     "/users/preferences",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     denyApiKeys(),
     async (req, res) => {
       const ctx = Ctx.get(req)!.context;

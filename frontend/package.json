@@ -14,6 +14,7 @@
     "@documenso/embed-react": "^0.1.0",
     "@fluentui/react": "^8.118.0",
     "@fluentui/react-file-type-icons": "^8.11.9",
+    "@fontsource-variable/inter": "^6.0.3",
     "@headlessui/react": "^1.6.0",
     "@heroicons/react": "^2.1.3",
     "@nivo/bar": "^0.88.0",

@@ -168,6 +168,7 @@ export default class Services {
         error:
           status < 500 ? err.error || "Bad Request" : "Internal server error",
         message: err.message,
+        ...(err.status && err.code ? { code: err.code } : {}),
         id: ctx.req_id,
       });
     });

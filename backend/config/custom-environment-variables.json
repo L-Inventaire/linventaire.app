@@ -7,6 +7,7 @@
     "email": {
         "type": "EMAIL_TYPE",
         "from": "EMAIL_FROM",
+        "support": "EMAIL_SUPPORT",
         "ses": {
             "region": "EMAIL_SES_REGION"
         }

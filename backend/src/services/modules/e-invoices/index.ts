@@ -17,6 +17,7 @@ import {
   SuperPDPTokenSet,
 } from "../../../platform/e-invoices/adapters/superpdp/client";
 import Services from "#src/services/index";
+import { finalizeOnboarding } from "#src/services/clients/services/onboarding";
 import { create } from "#src/services/rest/services/rest";
 import config from "config";
 import crypto from "crypto";
@@ -372,6 +373,8 @@ export default class EInvoicesService implements InternalApplicationService {
               last_error: "",
             }
           );
+          // The user did their part, SuperPDP is checking the company
+          await finalizeOnboarding(ctx.client_id, "completed");
           return await this.getConfig(ctx);
         }
       }
@@ -403,6 +406,7 @@ export default class EInvoicesService implements InternalApplicationService {
           last_error: "",
         }
       );
+      await finalizeOnboarding(ctx.client_id, "completed");
     } catch (error: any) {
       if (!options.markError) throw error;
       await db.update<EInvoicingConfig>(
