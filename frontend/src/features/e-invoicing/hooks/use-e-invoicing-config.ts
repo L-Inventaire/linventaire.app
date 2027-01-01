@@ -21,7 +21,7 @@ export const useEInvoicingConfig = () => {
         // SuperPDP hosted onboarding, it redirects back to the settings page
         window.location.href = data.url;
       } else {
-        toast.error("Impossible de démarrer la connexion à SuperPDP");
+        toast.error(data.error || "Impossible de démarrer la connexion à SuperPDP");
       }
     },
     onError: (error: any) => {

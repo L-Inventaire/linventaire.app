@@ -102,6 +102,12 @@ export type Clients = {
   smtp: SmtpOptions;
   security?: Security;
 
+  // Read only. Missing for the companies created before it existed (finalized)
+  onboarding?: {
+    status: "pending" | "completed" | "postponed";
+    updated_at: number;
+  };
+
   // Default accounting accounts (when the article has none, and VAT accounts)
   accounting?: ClientAccounting;
 };

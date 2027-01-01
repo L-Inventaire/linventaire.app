@@ -55,6 +55,7 @@ import { StockPage } from "./modules/stock";
 import { StockItemsEditPage } from "./modules/stock/edit";
 import { StockItemsFromPage } from "./modules/stock/from";
 import { StockItemsViewPage } from "./modules/stock/view";
+import { FinalizeCompanyView } from "./no-client/finalize";
 import { NoClientView } from "./no-client";
 import { ApiPage } from "./settings/api";
 import { AccountingSettingsPage } from "./settings/accounting";
@@ -197,6 +198,27 @@ export const BackOfficeRoutes = () => {
 };
 
 export const Layout = () => {
+  const { user, logout } = useAuth();
+  const { client, clients, loading } = useClients();
+  const navigate = useNavigate();
+  const mustJoinCompany = !!user?.id && !loading && clients.length === 0;
+
+  useEffect(() => {
+    if (!user?.id) logout();
+    else if (mustJoinCompany) navigate(ROUTES.JoinCompany);
+  }, [user?.id, mustJoinCompany]);
+
+  if (!user?.id || clients.length === 0) return <></>;
+
+  // Nothing else can be used (nor is answered by the server) until then
+  if (client?.client?.onboarding?.status === "pending") {
+    return <FinalizeCompanyView />;
+  }
+
+  return <AppLayout />;
+};
+
+const AppLayout = () => {
   useCustomersConfiguration();
   useTagConfiguration();
   const { maps } = useInvoiceMaps();
@@ -204,29 +226,14 @@ export const Layout = () => {
   const [menuOpen, setMenuOpen] = useRecoilState(ResponsiveMenuAtom);
   useNavigationHistory();
   useWebsockets();
-  const { user, logout } = useAuth();
-  const { client, clients, loading } = useClients();
+  const { client } = useClients();
   const afterSignupOrNewCompany = useRecoilValue(DidCreateCompanyOrSignupAtom);
-  const navigate = useNavigate();
   useRoutes();
 
   // Used for useRedirectToApp
   useEffect(() => {
     if (client?.client_id) localStorage.setItem("client_id", client?.client_id);
   }, [client?.client_id]);
-
-  if (!user?.id) {
-    logout();
-    return <></>;
-  }
-
-  if (clients.length === 0) {
-    if (!loading) {
-      navigate(ROUTES.JoinCompany);
-    }
-
-    return <></>;
-  }
 
   if (!Object.keys(maps?.units || {})?.length) {
     return <></>;

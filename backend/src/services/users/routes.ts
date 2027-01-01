@@ -68,7 +68,7 @@ export default (router: Router) => {
     }
   );
 
-  router.get("/users/me", checkRole("USER"), async (req, res) => {
+  router.get("/users/me", checkRole("USER", { onboarding: true }), async (req, res) => {
     const ctx = Ctx.get(req)!.context;
     res.json(await getSelf(ctx));
   });
@@ -85,7 +85,7 @@ export default (router: Router) => {
 
   router.post(
     "/users/preferences",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     denyApiKeys(),
     async (req, res) => {
       const ctx = Ctx.get(req)!.context;

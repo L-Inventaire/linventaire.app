@@ -17,6 +17,7 @@ import Clients, {
 } from "../entities/clients";
 import { checkRoles, checkRolesOrThrow, getClients } from "./client-roles";
 import { setUser } from "./client-users";
+import { getInitialOnboarding } from "./onboarding";
 import {
   invalidateClientSecurityCache,
   sanitizeSecurity,
@@ -199,6 +200,7 @@ export const createClient = async (ctx: Context, body: Partial<Clients>) => {
       configuration: {
         plan: "",
       },
+      onboarding: getInitialOnboarding(),
     });
 
     const client = await getClient({ ...ctx, role: "SYSTEM" }, clientId);

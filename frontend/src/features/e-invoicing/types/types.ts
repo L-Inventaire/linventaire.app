@@ -69,7 +69,8 @@ export interface TestConnectionResponse {
 }
 
 export interface AuthorizeResponse {
-  url: string;
+  url?: string;
+  error?: string;
 }
 
 export interface UpdateSettingsRequest {

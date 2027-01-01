@@ -34,6 +34,15 @@ export default class Clients {
   service_items = new ServiceItems();
   smtp: SmtpOptions = {} as any;
   security = new Security();
+
+  // Creation steps, see services/onboarding.ts. Managed by the server only
+  onboarding?: Onboarding = new Onboarding();
+}
+
+export class Onboarding {
+  // postponed: the SuperPDP verification will be done later with the support
+  status: "pending" | "completed" | "postponed" = "completed";
+  updated_at = 0;
 }
 
 export class Security {
@@ -213,6 +222,7 @@ export const ClientsDefinition: TableDefinition = {
     service_items: "JSONB",
     smtp: "JSONB",
     security: "JSONB",
+    onboarding: "JSONB",
     accounting: "JSONB",
   },
   pk: ["id"],

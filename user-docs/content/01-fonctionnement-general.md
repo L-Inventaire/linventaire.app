@@ -56,6 +56,12 @@ Chaque menu n'apparaît que si vous avez les droits correspondants : si un menu 
 
 En haut de l'écran, la barre **Aller à...** (raccourci **Ctrl+K**, ou **⌘K** sur Mac) permet de retrouver n'importe quel document ou de lancer une action sans passer par le menu.
 
+## Créer ou rejoindre une entreprise
+
+Après votre inscription, vous devez appartenir à une entreprise pour utiliser L'inventaire : acceptez l'invitation d'un collègue, ou créez la vôtre.
+
+La création se termine par la vérification de votre identité chez SuperPDP, la plateforme agréée qui transmet vos factures électroniques. Cliquez sur **Vérifier mon identité**, suivez les étapes, puis vous revenez dans l'application. Si ce n'est pas le bon moment, choisissez **Je préfère m'en occuper plus tard** : vous accédez à l'application et notre équipe vous recontacte.
+
 ## Se connecter depuis un nouvel endroit
 
 La première adresse IP que vous utilisez est acceptée automatiquement. Ensuite, si vous vous connectez depuis une adresse inconnue (autre lieu, réseau mobile...), L'inventaire vous envoie un e-mail : ouvrez le lien, cliquez sur **Autoriser cette adresse**, puis revenez dans l'application. L'adresse est retenue pour votre compte et pour toute votre entreprise.

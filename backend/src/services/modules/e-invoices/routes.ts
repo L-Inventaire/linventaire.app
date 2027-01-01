@@ -20,7 +20,7 @@ export default (router: Router) => {
    */
   router.get(
     "/:clientId/config",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     checkClientRoles(["CLIENT_MANAGE"]),
     async (req, res) => {
       try {
@@ -57,7 +57,7 @@ export default (router: Router) => {
    */
   router.post(
     "/:clientId/superpdp/authorize",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     checkClientRoles(["CLIENT_MANAGE"]),
     async (req, res) => {
       try {
@@ -120,7 +120,7 @@ export default (router: Router) => {
    */
   router.post(
     "/:clientId/test-connection",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     checkClientRoles(["CLIENT_MANAGE"]),
     async (req, res) => {
       try {

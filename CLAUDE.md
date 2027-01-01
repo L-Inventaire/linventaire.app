@@ -102,6 +102,12 @@ The backend exposes a **generic REST API** (`/api/rest/v1`) that handles all ent
 - Enabled by default (`isIpRestrictionEnabled`): applies as soon as one company of the user didn't disable it (Paramètres → Plus → Sécurité), and always to `SYSADMIN` users.
 - Server code acting for a user without a request must use the `SYSTEM` or `API` role, otherwise it is checked too.
 
+### Onboarding (company required)
+
+- `checkRole("USER")` refuses a user (403, `COMPANY_REQUIRED`) until they are a member of a finalized company, except on the routes declared with `{ onboarding: true }` (own profile, invitations, company creation and setup, SuperPDP connection). `SYSADMIN` users are exempt.
+- A new company is `onboarding.status = "pending"` (`COMPANY_NOT_FINALIZED`) until its owner went through the SuperPDP verification (`completed`, even if SuperPDP is still checking) or chose to do it later (`postponed`, which emails `email.support` / `EMAIL_SUPPORT`). No status: company created before, finalized. Without SuperPDP credentials on the server, companies are finalized at once.
+- See `backend/src/services/clients/services/onboarding.ts` and `frontend/src/views/client/no-client/finalize.tsx`.
+
 ### Content Security Policy
 
 - See `docs/SECURITY_HEADERS.md`. Any new external resource (script, font, image, iframe, API) is blocked in the built pages until it is added to the `vite.config.ts` of the website; prefer bundling it. The policy is not active with `yarn dev`: check with a build.

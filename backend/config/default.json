@@ -16,6 +16,7 @@
     "type": "file",
     "from": "notifications@linventaire.app",
     "from_name": "via l'inventaire",
+    "support": "contact@linventaire.app",
     "ses": {
       "region": ""
     },

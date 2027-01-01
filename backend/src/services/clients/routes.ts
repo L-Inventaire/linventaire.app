@@ -8,6 +8,7 @@ import {
   updateClient,
 } from "./services/client";
 import { getClients, getInvitations } from "./services/client-roles";
+import { postponeOnboarding } from "./services/onboarding";
 import { normalizeIp } from "./services/ip-restriction";
 import {
   acceptInvitation,
@@ -16,18 +17,20 @@ import {
   setUser,
 } from "./services/client-users";
 
+// These routes are used to join, create and set up a company: they must work before
+// the user belongs to a finalized company
 export default (router: Router) => {
   router.get("/status", (req, res) => {
     res.json("ok");
   });
 
   // Used by owners to know which IP to allow
-  router.get("/my-ip", checkRole("USER"), async (req, res) => {
+  router.get("/my-ip", checkRole("USER", { onboarding: true }), async (req, res) => {
     const ctx = Ctx.get(req)!.context;
     res.json({ ip: normalizeIp(ctx.ip) });
   });
 
-  router.get("/clients", checkRole("USER"), async (req, res) => {
+  router.get("/clients", checkRole("USER", { onboarding: true }), async (req, res) => {
     const ctx = Ctx.get(req)!.context;
     const clients = await getClients(ctx);
     // An api key only gives access to the company it was created for
@@ -40,7 +43,7 @@ export default (router: Router) => {
 
   router.get(
     "/invitations",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     denyApiKeys(),
     async (req, res) => {
       const ctx = Ctx.get(req)!.context;
@@ -50,7 +53,7 @@ export default (router: Router) => {
 
   router.post(
     "/invitations/:clientId/:action",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     denyApiKeys(),
     async (req, res) => {
       const ctx = Ctx.get(req)!.context;
@@ -66,7 +69,7 @@ export default (router: Router) => {
 
   router.post(
     "/clients",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     denyApiKeys(),
     async (req, res) => {
       const ctx = Ctx.get(req)!.context;
@@ -76,7 +79,7 @@ export default (router: Router) => {
 
   router.get(
     "/clients/:clientId",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     checkClientRoles([]),
     async (req, res) => {
       const ctx = Ctx.get(req)!.context;
@@ -86,7 +89,7 @@ export default (router: Router) => {
 
   router.post(
     "/clients/:clientId",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     checkClientRoles(["CLIENT_MANAGE"]),
     async (req, res) => {
       const ctx = Ctx.get(req)!.context;
@@ -96,9 +99,21 @@ export default (router: Router) => {
     }
   );
 
+  // "I'll do the SuperPDP verification later"
+  router.post(
+    "/clients/:clientId/onboarding/postpone",
+    checkRole("USER", { onboarding: true }),
+    denyApiKeys(),
+    checkClientRoles(["CLIENT_MANAGE"]),
+    async (req, res) => {
+      const ctx = Ctx.get(req)!.context;
+      res.json(await postponeOnboarding(ctx, req.params.clientId as string));
+    }
+  );
+
   router.get(
     "/clients/:clientId/users",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     checkClientRoles([]),
     async (req, res) => {
       const ctx = Ctx.get(req)!.context;
@@ -108,7 +123,7 @@ export default (router: Router) => {
 
   router.post(
     "/clients/:clientId/users/:userId",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     checkClientRoles(["CLIENT_MANAGE"]),
     async (req, res) => {
       const ctx = Ctx.get(req)!.context;
@@ -125,7 +140,7 @@ export default (router: Router) => {
 
   router.delete(
     "/clients/:clientId/users/:userId",
-    checkRole("USER"),
+    checkRole("USER", { onboarding: true }),
     checkClientRoles(["CLIENT_MANAGE"]),
     async (req, res) => {
       const ctx = Ctx.get(req)!.context;

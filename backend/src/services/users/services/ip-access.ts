@@ -10,9 +10,7 @@ import {
   UnauthorizedError,
 } from "../../../types";
 import Clients, { ClientsDefinition } from "../../clients/entities/clients";
-import ClientsUsers, {
-  ClientsUsersDefinition,
-} from "../../clients/entities/clients-users";
+import { getActiveClients } from "../../clients/services/active-clients";
 import {
   addIpToAllowlist,
   invalidateClientSecurityCache,
@@ -65,23 +63,6 @@ export const decideIpAccess = (
 const allowedCache = new NodeCache({ stdTTL: 60 });
 
 const systemCtx = () => createContext("ip-access", "SYSTEM");
-
-const getActiveClients = async (userId: string): Promise<Clients[]> => {
-  const db = await platform.Db.getService();
-  const memberships = await db.select<ClientsUsers>(
-    systemCtx(),
-    ClientsUsersDefinition.name,
-    { user_id: userId, active: true }
-  );
-  const clients = await Promise.all(
-    memberships.map((m) =>
-      db.selectOne<Clients>(systemCtx(), ClientsDefinition.name, {
-        id: m.client_id,
-      })
-    )
-  );
-  return clients.filter(Boolean);
-};
 
 const addUserIp = async (user: Users, ip: string) => {
   const db = await platform.Db.getService();
