@@ -10,6 +10,39 @@ import { verifyPassword } from "./services/password";
 import { requestSmsValidation, verifySmsValidationCode } from "./services/sms";
 import { Ctx } from "../utils";
 import { BadRequestError } from "../../types";
+import { createRateLimiter, RateLimiterAbstract } from "../rate-limiter";
+
+// Brute-force protection for credential/OTP verification: much stricter than the
+// global gateway limiter. Keyed by the targeted identity (email/phone) AND by IP
+// so neither a single account nor a single source can be hammered. Codes are
+// short-lived (OTP) or TOTP, so a handful of attempts per window is plenty for a
+// legitimate user while making online guessing impractical.
+let mfaRateLimiter: RateLimiterAbstract | null = null;
+const consumeMfaRateLimit = async (req: any) => {
+  if (!mfaRateLimiter) {
+    mfaRateLimiter = await createRateLimiter("mfa-validate", {
+      points: 10,
+      duration: 300,
+    });
+  }
+  const ip = req.ip || req.socket?.remoteAddress || "unknown";
+  const method = req.params?.method_id || req.body?.type || "auth";
+  const identity = (
+    req.body?.email ||
+    req.body?.phone ||
+    req.body?.token ||
+    ""
+  )
+    .toString()
+    .toLowerCase();
+  const keys = [`ip:${ip}`];
+  if (identity) keys.push(`id:${method}:${identity}`);
+  try {
+    await Promise.all(keys.map((k) => mfaRateLimiter!.consume(k)));
+  } catch (e) {
+    throw BadRequestError("Too many attempts, please try again later");
+  }
+};
 
 export default (router: Router) => {
   // Api keys can't be used to get a session token or to manage authentication factors
@@ -43,6 +76,7 @@ export default (router: Router) => {
       );
     }
     if (req.body.type === "password") {
+      await consumeMfaRateLimit(req);
       const result = await verifyPassword(ctx, {
         email: req.body.email,
         phone: req.body.phone,
@@ -95,6 +129,7 @@ export default (router: Router) => {
     async (req, res) => {
       try {
         const ctx = Ctx.get(req)!.context;
+        await consumeMfaRateLimit(req);
         if (req.params.method_id === "email") {
           res.json(await verifyEmailValidationCode(ctx, req.body));
         } else if (req.params.method_id === "phone") {

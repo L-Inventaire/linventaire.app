@@ -15,6 +15,17 @@ export const suggestions = async (
 ) => {
   if (!(await isTableAvailable(ctx, table, "READ")))
     throw BadRequestError("Invalid object type");
+
+  // Defense-in-depth: `column` is interpolated into the SQL (as an identifier
+  // and as a JSON path), only the query value is bound as a parameter. The
+  // schema lookup below already rejects unknown columns, but we also strictly
+  // allowlist the shape (dot-separated identifier segments) so a crafted column
+  // can never break out of the JSON-path string literal and inject SQL.
+  const SAFE_COLUMN = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
+  if (typeof column !== "string" || !SAFE_COLUMN.test(column)) {
+    return [];
+  }
+
   const driver = await Platform.Db.getService();
   const schema = await getSchema(ctx, table);
 
