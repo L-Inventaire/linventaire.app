@@ -165,7 +165,10 @@ export const checkClientRoles =
 
 export const checkSchema = (schema: Joi.ObjectSchema) => {
   return (req: Express.Request, _: Express.Response, next: () => void) => {
-    if (!schema.validate(req.body).value) {
+    // Joi returns { value, error }: `value` is always populated (it is the
+    // coerced body, truthy even when validation fails), so testing it never
+    // rejected anything. Reject on `error` instead.
+    if (schema.validate(req.body).error) {
       throw BadRequestError("Request is malformed");
     }
     next();

@@ -10,6 +10,49 @@ import { verifyPassword } from "./services/password";
 import { requestSmsValidation, verifySmsValidationCode } from "./services/sms";
 import { Ctx } from "../utils";
 import { BadRequestError } from "../../types";
+import { createRateLimiter, RateLimiterAbstract } from "../rate-limiter";
+
+// Brute-force protection for credential/OTP verification: much stricter than the
+// global gateway limiter. Two buckets so neither a single account nor a single
+// source can be hammered, without blocking legitimate users who share an IP
+// (office / NAT): a tight per-identity bucket (the real anti-brute-force guard)
+// and a looser per-IP bucket (anti-spray). Codes are short-lived (OTP) or TOTP,
+// so these budgets are ample for a legitimate user.
+let mfaIdentityLimiter: RateLimiterAbstract | null = null;
+let mfaIpLimiter: RateLimiterAbstract | null = null;
+const consumeMfaRateLimit = async (req: any) => {
+  if (!mfaIdentityLimiter) {
+    mfaIdentityLimiter = await createRateLimiter("mfa-validate-id", {
+      points: 10,
+      duration: 300,
+    });
+  }
+  if (!mfaIpLimiter) {
+    mfaIpLimiter = await createRateLimiter("mfa-validate-ip", {
+      points: 50,
+      duration: 300,
+    });
+  }
+  const ip = req.ip || req.socket?.remoteAddress || "unknown";
+  const method = req.params?.method_id || req.body?.type || "auth";
+  const identity = (
+    req.body?.email ||
+    req.body?.phone ||
+    req.body?.token ||
+    ""
+  )
+    .toString()
+    .toLowerCase();
+  const consumers = [mfaIpLimiter.consume(`ip:${ip}`)];
+  if (identity) {
+    consumers.push(mfaIdentityLimiter.consume(`id:${method}:${identity}`));
+  }
+  try {
+    await Promise.all(consumers);
+  } catch (e) {
+    throw BadRequestError("Too many attempts, please try again later");
+  }
+};
 
 export default (router: Router) => {
   // Api keys can't be used to get a session token or to manage authentication factors
@@ -43,6 +86,7 @@ export default (router: Router) => {
       );
     }
     if (req.body.type === "password") {
+      await consumeMfaRateLimit(req);
       const result = await verifyPassword(ctx, {
         email: req.body.email,
         phone: req.body.phone,
@@ -95,6 +139,7 @@ export default (router: Router) => {
     async (req, res) => {
       try {
         const ctx = Ctx.get(req)!.context;
+        await consumeMfaRateLimit(req);
         if (req.params.method_id === "email") {
           res.json(await verifyEmailValidationCode(ctx, req.body));
         } else if (req.params.method_id === "phone") {
