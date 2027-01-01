@@ -8,6 +8,7 @@ import { Server, Socket as IOSocket } from "socket.io";
 import Framework from "..";
 import { Context, createContext } from "../../types";
 import { Logger } from "../logger-db";
+import { ALLOWED_ORIGINS } from "../allowed-origins";
 import { PlatformService } from "../types";
 import { getRedisConfiguration, isRedisEnabled } from "../redis";
 
@@ -82,8 +83,7 @@ export default class Socket implements PlatformService {
       ...(config.get<boolean>("server.allow_cors") === true
         ? {
             cors: {
-              origin: (requestOrigin, callback) =>
-                callback(null, requestOrigin),
+              origin: ALLOWED_ORIGINS,
               methods: ["GET", "POST"],
               credentials: true,
             },

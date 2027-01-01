@@ -58,9 +58,3 @@ export type TenantDetails = {
   invoices_by_type: { type: string; count: number }[];
   members: TenantMember[];
 };
-
-export type AdminIpAccess = {
-  current_ip: string | null;
-  allowed: boolean;
-  allowed_ips: string[];
-};

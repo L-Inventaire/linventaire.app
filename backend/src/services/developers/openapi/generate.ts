@@ -388,7 +388,7 @@ Certaines actions liées au compte (connexion, facteurs d'authentification, gest
 ## Permissions et restrictions
 
 - **Permission « Accès à l'API et aux webhooks »** (\`API_ACCESS\`) : elle est nécessaire pour créer des clés et des webhooks, et pour qu'ils fonctionnent. Un administrateur l'accorde depuis **Paramètres → Vos collaborateurs** ; les administrateurs de l'entreprise l'ont d'office. Si elle est retirée, les clés de l'utilisateur sont refusées (\`401\`) et ses webhooks ne reçoivent plus rien.
-- **Restriction par adresse IP** : si l'entreprise limite l'accès à certaines adresses IP, cette limite s'applique aussi aux appels faits avec une clé API (réponse \`403\` hors des adresses autorisées) et aux webhooks des utilisateurs concernés, qui ne sont plus envoyés. Comme dans l'application, les administrateurs ne sont pas restreints.
+- **Restriction par adresse IP** : les clés API et les webhooks ne sont pas concernés par la validation des nouvelles adresses IP des utilisateurs, sauf si l'entreprise l'a demandé dans **Paramètres → Plus → Sécurité**. Dans ce cas, les appels venant d'une adresse absente de la liste de l'entreprise sont refusés (\`403\`) et les webhooks des utilisateurs concernés ne sont plus envoyés. Les administrateurs de l'entreprise ne sont pas restreints.
 - Une clé cesse de fonctionner si son propriétaire est retiré de l'entreprise ou désactivé.
 
 ## Identifiant d'entreprise

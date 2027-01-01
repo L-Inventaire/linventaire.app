@@ -16,7 +16,8 @@ export const ApiPage = () => {
   const clientId = client!.client_id;
   const hasAccess = useHasAccess();
   const canUseApi = hasAccess("API_ACCESS");
-  const ipRestricted = !!client?.client?.security?.ip_restriction?.enabled;
+  const ipRestriction = client?.client?.security?.ip_restriction;
+  const ipRestricted = !!ipRestriction?.enabled && !!ipRestriction.include_api;
   const [tab, setTab] = useState("keys");
 
   return (

@@ -43,6 +43,10 @@
       "subject": "Code de confirmation pour L'inventaire",
       "message": "Entrez le code suivant pour accéder à votre compte: <b>{{val}}</b><br/><br/>Cet email contient des informations privées sur votre compte. Merci de ne pas le transférer.<br/><br/>À bientôt,<br/>L'équipe L'inventaire"
     },
+    "ip_authorization": {
+      "subject": "Nouvelle connexion à autoriser",
+      "message": "Quelqu'un vient de se connecter à votre compte depuis une adresse IP inconnue : <b>{{ip}}</b>.<br/><br/>Si c'est bien vous, autorisez cette adresse pour continuer (lien valable 30 minutes) :<br/><br/><a href=\"{{link}}\">Autoriser l'adresse {{ip}}</a><br/><br/><b>Si ce n'est pas vous, n'ouvrez pas ce lien</b> et changez votre mot de passe : l'accès reste bloqué.<br/><br/>À bientôt,<br/>L'équipe L'inventaire"
+    },
     "signature_verification": {
       "subject": "Code de vérification pour signature",
       "message": "Votre code de vérification est : <b>{{val}}</b><br/><br/>Ce code expire dans 10 minutes.<br/><br/>À bientôt,<br/>L'équipe L'inventaire"

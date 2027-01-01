@@ -37,12 +37,14 @@ export default class Clients {
 }
 
 export class Security {
-  // When enabled, only owners (CLIENT_MANAGE) can access the company from an IP outside allowed_ips
+  // When enabled, the members must authorize each new IP they connect from, with a link sent by
+  // email. allowed_ips are trusted for all the members.
   ip_restriction = new IpRestriction();
 }
 
 class IpRestriction {
-  enabled = false;
+  enabled = true;
+  include_api?: boolean = false; // Also refuse the API keys and webhooks (except of the owners) outside allowed_ips
   allowed_ips: string[] = ["string"]; // Single IPs or CIDR ranges (IPv4 / IPv6)
 }
 

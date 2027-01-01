@@ -1,5 +1,6 @@
 import { PageLoader } from "@atoms/page-loader";
 import { Tooltip } from "@atoms/tooltip/service";
+import { useIpNotAllowed } from "@features/auth/ip-access";
 import { useAuth } from "@features/auth/state/use-auth";
 import { ROUTES } from "@features/routes";
 import { useListenForShortcuts } from "@features/utils/shortcuts";
@@ -13,9 +14,9 @@ import {
   createRoutesFromElements,
 } from "react-router-dom";
 import { BackOfficeRoutes } from "./client";
-import { AdminAuthorizeIpPage } from "./client/admin/authorize-ip";
 import { SigningSessionPage } from "./client/modules/signing-session";
 import { SignedSessionPage } from "./client/modules/signing-session/signed";
+import { AuthorizeIpPage, IpNotAllowedView } from "./ip-access";
 import { LoginRoutes } from "./signin";
 
 const router = createBrowserRouter(
@@ -26,10 +27,7 @@ const router = createBrowserRouter(
 
       <Route path={ROUTES.SignDocumentView} element={<SigningSessionPage />} />
       <Route path={ROUTES.SignedDocumentView} element={<SignedSessionPage />} />
-      <Route
-        path={ROUTES.AdminAuthorizeIp}
-        element={<AdminAuthorizeIpPage />}
-      />
+      <Route path={ROUTES.AuthorizeIp} element={<AuthorizeIpPage />} />
       <Route path="*" element={<Navigate to={ROUTES.Login} />} />
       <Route path="" element={<Navigate to={ROUTES.Login} />} />
     </Route>
@@ -39,6 +37,14 @@ const router = createBrowserRouter(
 export default function InitialRouter() {
   const { loading } = useAuth();
   useListenForShortcuts();
+  // Pages that don't need an account stay available
+  const ipNotAllowed =
+    useIpNotAllowed() &&
+    !/^\/(signing-session\/|authorize-ip)/.test(window.location.pathname);
+
+  if (ipNotAllowed) {
+    return <IpNotAllowedView />;
+  }
 
   if (loading) {
     return (

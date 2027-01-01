@@ -55,3 +55,11 @@ Le menu de gauche regroupe les modules par usage :
 Chaque menu n'apparaît que si vous avez les droits correspondants : si un menu vous manque, demandez à un administrateur de votre entreprise.
 
 En haut de l'écran, la barre **Aller à...** (raccourci **Ctrl+K**, ou **⌘K** sur Mac) permet de retrouver n'importe quel document ou de lancer une action sans passer par le menu.
+
+## Se connecter depuis un nouvel endroit
+
+La première adresse IP que vous utilisez est acceptée automatiquement. Ensuite, si vous vous connectez depuis une adresse inconnue (autre lieu, réseau mobile...), L'inventaire vous envoie un e-mail : ouvrez le lien, cliquez sur **Autoriser cette adresse**, puis revenez dans l'application. L'adresse est retenue pour votre compte et pour toute votre entreprise.
+
+Si vous recevez cet e-mail sans avoir essayé de vous connecter, n'ouvrez pas le lien et changez votre mot de passe.
+
+Les administrateurs de l'entreprise peuvent désactiver cette vérification ou gérer la liste des adresses dans **Paramètres → Plus → Sécurité**.

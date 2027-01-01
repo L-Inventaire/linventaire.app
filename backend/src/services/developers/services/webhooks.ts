@@ -201,7 +201,7 @@ export const updateWebhook = async (
   const ownerCtx =
     previous.user_id === ctx.id
       ? ctx
-      : { ...createContext(previous.user_id, "USER"), ip: ctx.ip };
+      : { ...createContext(previous.user_id, "API"), ip: ctx.ip };
   const changes = await validate(ownerCtx, clientId, body, previous);
 
   const db = await platform.Db.getService();

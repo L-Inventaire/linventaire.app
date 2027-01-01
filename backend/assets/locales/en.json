@@ -9,6 +9,10 @@
       "message": "Enter the following code to enter your account: <b>{{val}}</b><br/><br/>This email contains private information about your account. Please do not forward it.<br/><br/>See you soon,<br/>The L'inventaire team",
       "subject": "Confirmation code for L'inventaire"
     },
+    "ip_authorization": {
+      "subject": "New connection to authorize",
+      "message": "Someone just connected to your account from an unknown IP address: <b>{{ip}}</b>.<br/><br/>If this was you, authorize this address to continue (link valid for 30 minutes):<br/><br/><a href=\"{{link}}\">Authorize the address {{ip}}</a><br/><br/><b>If this was not you, do not open this link</b> and change your password: the access remains blocked.<br/><br/>See you soon,<br/>The L'inventaire team"
+    },
     "signature_verification": {
       "subject": "Verification code for signature",
       "message": "Your verification code is: <b>{{val}}</b><br/><br/>This code expires in 10 minutes.<br/><br/>See you soon,<br/>The L'inventaire team"

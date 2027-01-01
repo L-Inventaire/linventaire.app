@@ -3,11 +3,34 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
+import { cspPlugin } from "../shared/vite/csp";
+
+// Self-hosted versions serve the API from the same host ('self')
+const API = "https://api.linventaire.app";
+const RECAPTCHA = "https://www.google.com/recaptcha/";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    // External services the browser may reach, everything else is blocked
+    cspPlugin({
+      "script-src": [RECAPTCHA, "https://www.gstatic.com/recaptcha/"],
+      "connect-src": [
+        API,
+        "wss://api.linventaire.app",
+        RECAPTCHA,
+        "https://o4508291579969536.ingest.de.sentry.io", // See src/index.tsx
+      ],
+      "img-src": [API, "https://res.cdn.office.net"], // File type icons (Fluent UI)
+      "frame-src": [
+        "'self'",
+        API, // PDF of the quotes to sign
+        RECAPTCHA,
+        "https://drive.google.com/viewerng/", // PDF viewer on mobile
+      ],
+      "worker-src": ["'self'", "blob:"], // Sentry replay
+    }),
     sentryVitePlugin({
       org: "linventaireapp",
       project: "linventaire-front",

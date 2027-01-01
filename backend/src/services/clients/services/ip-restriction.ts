@@ -35,6 +35,39 @@ export const parseIpEntry = (entry: string): string | null => {
   return `${address}/${prefix}`;
 };
 
+/**
+ * Entry to save when the IP of a user becomes trusted. IPv6 devices change their
+ * address every day within the same /64 network, so the network is trusted.
+ */
+export const toTrustedEntry = (rawIp?: string | null): string | null => {
+  const ip = normalizeIp(rawIp);
+  const version = isIP(ip);
+  if (!version) return null;
+  if (version === 4) return ip;
+  // Expand "::" to keep the first 4 groups
+  const [head, tail] = ip.split("::");
+  const groups = head ? head.split(":") : [];
+  if (tail !== undefined) {
+    const end = tail ? tail.split(":") : [];
+    // A trailing IPv4 notation ("::1.2.3.4") counts for 2 groups
+    const length = end.length + (tail.includes(".") ? 1 : 0);
+    while (groups.length + length < 8) groups.push("0");
+    groups.push(...end);
+  }
+  const prefix = groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16));
+  return `${prefix.join(":")}::/64`;
+};
+
+/** Adds an entry to a list, without duplicates */
+export const addIpToAllowlist = (existing: string[], entry: string) => {
+  const ip = parseIpEntry(entry);
+  return ip ? Array.from(new Set([...existing, ip])) : existing.slice();
+};
+
+// Enabled unless the company opted out
+export const isIpRestrictionEnabled = (security?: Partial<Security> | null) =>
+  security?.ip_restriction?.enabled !== false;
+
 export const sanitizeSecurity = (
   security?: Partial<Security> | null
 ): Security => {
@@ -45,7 +78,8 @@ export const sanitizeSecurity = (
   }
   return {
     ip_restriction: {
-      enabled: !!security?.ip_restriction?.enabled,
+      enabled: isIpRestrictionEnabled(security),
+      include_api: !!security?.ip_restriction?.include_api,
       allowed_ips: Array.from(new Set(allowed.map(parseIpEntry))),
     },
   };
@@ -90,17 +124,21 @@ const getClientSecurity = async (clientId: string): Promise<Security> => {
   return security;
 };
 
-// Owners (CLIENT_MANAGE) are never restricted so they can't lock themselves out
-export const checkIpAccessOrThrow = async (
+/**
+ * API keys and webhooks: a server can't open the link sent by email, so they are
+ * only restricted when the company asks for it, to the IPs of the company, and
+ * never for its owners (CLIENT_MANAGE).
+ * The users themselves are checked by checkUserIpAccessOrThrow.
+ */
+export const checkApiIpAccessOrThrow = async (
   ctx: Context,
   clientId: string,
   userRoles: string[]
 ) => {
-  if (ctx.role === "SYSTEM") return;
   if (userRoles.includes("CLIENT_MANAGE")) return;
 
   const restriction = (await getClientSecurity(clientId))?.ip_restriction;
-  if (!restriction?.enabled) return;
+  if (!restriction?.enabled || !restriction.include_api) return;
 
   if (!isIpAllowed(ctx.ip, restriction.allowed_ips || [])) {
     throw {

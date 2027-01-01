@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
-import { isIpAllowed, parseIpEntry, sanitizeSecurity } from "./ip-restriction";
+import {
+  isIpAllowed,
+  parseIpEntry,
+  sanitizeSecurity,
+  toTrustedEntry,
+} from "./ip-restriction";
 
 describe("IP restriction", () => {
   it("parses and validates entries", () => {
@@ -34,12 +39,29 @@ describe("IP restriction", () => {
         },
       })
     ).toEqual({
-      ip_restriction: { enabled: true, allowed_ips: ["1.2.3.4", "10.0.0.0/8"] },
+      ip_restriction: {
+        enabled: true,
+        include_api: false,
+        allowed_ips: ["1.2.3.4", "10.0.0.0/8"],
+      },
     });
     expect(() =>
       sanitizeSecurity({
         ip_restriction: { enabled: true, allowed_ips: ["nope"] },
       })
     ).toThrow();
+  });
+
+  test.each([
+    ["1.2.3.4", "1.2.3.4"],
+    ["::ffff:1.2.3.4", "1.2.3.4"],
+    ["2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"],
+    ["2001:db8::1", "2001:db8:0:0::/64"],
+    ["::1", "0:0:0:0::/64"],
+    ["nope", null],
+    [undefined, null],
+  ])("toTrustedEntry(%s) is %s", (ip, expected) => {
+    expect(toTrustedEntry(ip)).toBe(expected);
+    if (expected) expect(isIpAllowed(ip, [expected])).toBe(true);
   });
 });

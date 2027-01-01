@@ -11,7 +11,6 @@ import { useCustomersConfiguration } from "@features/customers/configuration";
 import { ROUTES, getRoute, useRoutes } from "@features/routes";
 import { useTagConfiguration } from "@features/tags/configuration";
 import { useNavigationHistory } from "@features/utils/hooks/use-navigation-history";
-import { SetupFeaturebase } from "@views/featurebase";
 import { Modals } from "@views/modals";
 import { useEffect } from "react";
 import { Navigate, Outlet, Route, useNavigate } from "react-router-dom";
@@ -20,7 +19,6 @@ import { twMerge } from "tailwind-merge";
 import { DevPage } from "./_dev";
 import { AdminTenantsPage } from "./admin";
 import { AdminTenantPage } from "./admin/tenant";
-import { IpBlockedView } from "./no-client/ip-blocked";
 import { Header, ResponsiveMenuAtom } from "./_layout/header";
 import { SecondSideBar } from "./_layout/second-sidebar";
 import { SideBar } from "./_layout/sidebar";
@@ -230,17 +228,12 @@ export const Layout = () => {
     return <></>;
   }
 
-  if (client?.ip_blocked) {
-    return <IpBlockedView />;
-  }
-
   if (!Object.keys(maps?.units || {})?.length) {
     return <></>;
   }
 
   return (
     <>
-      <SetupFeaturebase clientUser={client} />
       {afterSignupOrNewCompany && <Confetti />}
       <div
         className={twMerge(

@@ -100,6 +100,9 @@ export const ROUTES = {
   SettingsApi: "/:client/settings/api",
   SettingsBilling: "/:client/settings/billing",
 
+  // Landing page of the link sent by email when connecting from an unknown IP
+  AuthorizeIp: "/authorize-ip",
+
   SignDocumentView: "/signing-session/:session/view",
   SignedDocumentView: "/signing-session/:session/signed",
 
@@ -108,8 +111,6 @@ export const ROUTES = {
   // Platform administration (SYSADMIN only)
   AdminTenants: "/:client/admin/tenants",
   AdminTenantsView: "/:client/admin/tenants/:id",
-  // Client-agnostic landing for the admin IP-authorization email link
-  AdminAuthorizeIp: "/admin/authorize-ip",
 };
 
 export const entityRoutes: {

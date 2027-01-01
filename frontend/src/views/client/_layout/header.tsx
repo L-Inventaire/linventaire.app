@@ -113,7 +113,6 @@ export const Header = () => {
           data-position="left"
           size="md"
           theme="invisible"
-          data-featurebase-link
           onClick={() => {
             window
               ?.open("https://linventaire.featurebase.app", "_blank")

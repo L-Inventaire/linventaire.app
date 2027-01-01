@@ -28,6 +28,7 @@ RUN yarn build
 FROM nginx:alpine
 
 COPY frontend/nginx.conf /etc/nginx/nginx.conf
+COPY frontend/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/frontend/build /usr/share/nginx/html
 
 EXPOSE 80

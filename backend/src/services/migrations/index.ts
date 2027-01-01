@@ -26,6 +26,7 @@ import { reindexArticlesStockNumericPrefixes } from "./migrations/018-reindex-ar
 import { setSubscriptionsReview } from "./migrations/019-set-subscriptions-review";
 import { reencryptEInvoicingCredentials } from "./migrations/020-reencrypt-einvoicing-credentials";
 import { indexStockArticleReferences } from "./migrations/021-stock-index-article-references";
+import { enableIpRestriction } from "./migrations/022-enable-ip-restriction";
 
 export default class Clients implements InternalApplicationService {
   version = 1;
@@ -122,6 +123,7 @@ export default class Clients implements InternalApplicationService {
       "019-set-subscriptions-review": setSubscriptionsReview,
       "020-reencrypt-einvoicing-credentials": reencryptEInvoicingCredentials,
       "021-stock-index-article-references": indexStockArticleReferences,
+      "022-enable-ip-restriction": enableIpRestriction,
     } as {
       [key: string]: (ctx: Context) => Promise<void>;
     };

@@ -8,6 +8,7 @@ import _ from "lodash";
 import { useTranslation } from "react-i18next";
 import { useRecoilCallback, useRecoilState } from "recoil";
 import { AuthApiClient } from "../api-client/api-client";
+import { IP_NOT_ALLOWED } from "../ip-access";
 import { AuthJWT } from "../jwt";
 import { getFullName } from "../utils";
 
@@ -58,13 +59,15 @@ export const useAuth = () => {
     email?: string,
     doLogout = true
   ) => {
-    const { token } = await AuthApiClient.extendToken(
+    const { token, code } = await AuthApiClient.extendToken(
       validationToken,
       undefined,
       email
     );
 
     if (!token) {
+      // The session is kept until the user authorizes the IP
+      if (code === IP_NOT_ALLOWED) return false;
       if (doLogout) logout();
       return false;
     }

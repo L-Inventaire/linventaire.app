@@ -12,6 +12,7 @@ import {
 import ClientsUsers, { Role } from "./clients/entities/clients-users";
 import { Ctx } from "./utils";
 import Clients from "./clients";
+import { checkUserIpAccessOrThrow } from "./users/services/ip-access";
 
 export const checkRoleFromCtxOrThrow = (
   ctx: Context,
@@ -58,6 +59,8 @@ export const checkRoleAny =
     const ctx = Ctx.get(req)!.context;
     checkRoleFromCtxOrThrow(ctx, roles);
     checkApiKeyScopeOrThrow(req, ctx);
+    // Public routes stay available from any IP
+    if (!roles.includes("NOTHING")) await checkUserIpAccessOrThrow(ctx);
     if (ctx.client_id && ctx.id) {
       await loadPermissions(req);
     }

@@ -4,6 +4,7 @@ import { v4 } from "uuid";
 import { Context, BadRequestError, ValidResponse } from "../../../types";
 import platform from "../../../platform";
 import { getOrVerifyHash } from "../../common";
+import { toTrustedEntry } from "../../clients/services/ip-restriction";
 import Users, { UsersDefinition } from "../entities/users";
 
 export const signup = async (
@@ -78,6 +79,9 @@ export const signup = async (
     });
   }
 
+  // The IP used to sign up is trusted
+  const signupIp = ctx.role === "SYSTEM" ? null : toTrustedEntry(ctx.ip);
+
   //We can create the user object now
   const user: Users = {
     id: v4(),
@@ -91,6 +95,7 @@ export const signup = async (
       avatar: "",
       language: platform.I18n.getLanguage(ctx, body.language),
     },
+    security: { ip_restriction: { allowed_ips: signupIp ? [signupIp] : [] } },
   };
 
   if (process?.env?.NODE_ENV?.toLocaleLowerCase() === "tests" && body.id) {

@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Page } from "../../_layout/page";
 import { useFormController } from "@components/form/formcontext";
+import { IpRestrictionSettings } from "./ip-restriction";
 
 export const PreferencesPage = () => {
   const { t } = useTranslation();
@@ -48,6 +49,9 @@ export const PreferencesPage = () => {
             <Tabs.Trigger value="other">Général</Tabs.Trigger>
             {hasAccess("CLIENT_MANAGE") && (
               <Tabs.Trigger value="smtp">Mail</Tabs.Trigger>
+            )}
+            {hasAccess("CLIENT_MANAGE") && (
+              <Tabs.Trigger value="security">Sécurité</Tabs.Trigger>
             )}
           </Tabs.List>
           <div className="h-4" />
@@ -292,6 +296,11 @@ export const PreferencesPage = () => {
               )}
             </div>
           </Tabs.Content>
+          {hasAccess("CLIENT_MANAGE") && (
+            <Tabs.Content value="security">
+              <IpRestrictionSettings />
+            </Tabs.Content>
+          )}
         </Tabs.Root>
       </div>
     </Page>

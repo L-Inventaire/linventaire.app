@@ -11,8 +11,6 @@ export type ClientsUsers = {
   roles: { list: Role[] };
   client: Clients;
   active: boolean;
-  // Access denied because the user's IP is not in the company's allowlist
-  ip_blocked?: boolean;
 };
 
 export type ClientsUserWithUser = ClientsUsers & {
@@ -112,6 +110,7 @@ export type Clients = {
 export type Security = {
   ip_restriction: {
     enabled: boolean;
+    include_api?: boolean; // Also for the API keys and webhooks
     allowed_ips: string[]; // Single IPs or CIDR ranges
   };
 };

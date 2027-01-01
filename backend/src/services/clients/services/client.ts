@@ -175,7 +175,7 @@ export const createClient = async (ctx: Context, body: Partial<Clients>) => {
         unknown_article: "",
       },
       smtp: {} as any,
-      security: { ip_restriction: { enabled: false, allowed_ips: [] } },
+      security: { ip_restriction: { enabled: true, include_api: false, allowed_ips: [] } },
       invoices_counters: getInvoiceCounters({}),
       recurring: {} as Clients["recurring"],
       address: {
