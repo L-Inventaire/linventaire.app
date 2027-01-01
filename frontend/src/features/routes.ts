@@ -108,6 +108,8 @@ export const ROUTES = {
   // Platform administration (SYSADMIN only)
   AdminTenants: "/:client/admin/tenants",
   AdminTenantsView: "/:client/admin/tenants/:id",
+  // Client-agnostic landing for the admin IP-authorization email link
+  AdminAuthorizeIp: "/admin/authorize-ip",
 };
 
 export const entityRoutes: {

@@ -13,6 +13,7 @@ import {
   createRoutesFromElements,
 } from "react-router-dom";
 import { BackOfficeRoutes } from "./client";
+import { AdminAuthorizeIpPage } from "./client/admin/authorize-ip";
 import { SigningSessionPage } from "./client/modules/signing-session";
 import { SignedSessionPage } from "./client/modules/signing-session/signed";
 import { LoginRoutes } from "./signin";
@@ -25,6 +26,10 @@ const router = createBrowserRouter(
 
       <Route path={ROUTES.SignDocumentView} element={<SigningSessionPage />} />
       <Route path={ROUTES.SignedDocumentView} element={<SignedSessionPage />} />
+      <Route
+        path={ROUTES.AdminAuthorizeIp}
+        element={<AdminAuthorizeIpPage />}
+      />
       <Route path="*" element={<Navigate to={ROUTES.Login} />} />
       <Route path="" element={<Navigate to={ROUTES.Login} />} />
     </Route>
