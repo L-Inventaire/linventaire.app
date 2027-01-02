@@ -1,10 +1,13 @@
 import { create } from "#src/services/rest/services/rest";
 import { Ctx } from "#src/services/utils";
 import config from "config";
-import { Router } from "express";
+import { NextFunction, Request, Response, Router } from "express";
 import { DataAnalysisDefinition } from "./entities/data-analysis";
 import platform from "#src/platform/index";
-import { createRateLimiter } from "#src/services/rate-limiter";
+import {
+  createRateLimiter,
+  RateLimiterAbstract,
+} from "#src/services/rate-limiter";
 
 // Validation helper functions
 const isValidEmail = (email: string): boolean => {
@@ -22,15 +25,40 @@ const sanitizeString = (str: string): string => {
   return str.trim().replace(/[<>]/g, "");
 };
 
-// Rate limiter: 5 submissions per hour per IP
-let contactFormRateLimiter: any = null;
+// Rate limiter: 5 submissions per hour per IP, shared by GET and POST /collect
+let collectRateLimiter: RateLimiterAbstract | null = null;
+
+// Both routes are public, write in database and send us an email
+export const limitCollect = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  collectRateLimiter ||= await createRateLimiter("contact-form", {
+    points: 5, // 5 submissions
+    duration: 3600, // per hour (3600 seconds)
+  });
+
+  try {
+    await collectRateLimiter.consume(
+      req.ip || req.socket.remoteAddress || "unknown"
+    );
+  } catch (_) {
+    return res.status(429).json({
+      success: false,
+      error: "Too many requests",
+      message: "Please wait before submitting another form",
+    });
+  }
+  next();
+};
 
 export default (router: Router) => {
   router.get("/status", (req, res) => {
     res.json("ok");
   });
 
-  router.get("/collect", async (req, res) => {
+  router.get("/collect", limitCollect, async (req, res) => {
     const ctx = Ctx.get(req)!.context;
     const email = req.query.email as string;
     const external_id = req.query.external_id as string;
@@ -70,30 +98,10 @@ ID externe: ${external_id}
     res.redirect(url.toString());
   });
 
-  router.post("/collect", async (req, res) => {
+  router.post("/collect", limitCollect, async (req, res) => {
     try {
       const ctx = Ctx.get(req)!.context;
       const { email, external_id, name, subject, message, type } = req.body;
-
-      // Initialize rate limiter if not already done
-      if (!contactFormRateLimiter) {
-        contactFormRateLimiter = await createRateLimiter("contact-form", {
-          points: 5, // 5 submissions
-          duration: 3600, // per hour (3600 seconds)
-        });
-      }
-
-      // Rate limiting check
-      const clientIp = req.ip || req.socket.remoteAddress || "unknown";
-      try {
-        await contactFormRateLimiter.consume(clientIp);
-      } catch (rateLimiterRes) {
-        return res.status(429).json({
-          success: false,
-          error: "Too many requests",
-          message: "Please wait before submitting another form",
-        });
-      }
 
       // Validation des champs obligatoires
       const errors: Record<string, string> = {};

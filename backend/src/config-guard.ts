@@ -1,4 +1,15 @@
 import config from "config";
+import { createHash } from "crypto";
+
+// SHA-256 of former default values, refused like the current ones
+const FORMER_DEFAULTS_SHA256 = [
+  "864e80819b78811d97af59d97db2b587c296607a46e35f4c7f725af1032f8714", // jwt.secret
+];
+
+const isFormerDefault = (value: string) =>
+  FORMER_DEFAULTS_SHA256.includes(
+    createHash("sha256").update(value.trim()).digest("hex")
+  );
 
 /**
  * Fail fast on startup if the application is running in production with
@@ -21,7 +32,12 @@ export const assertSecureConfig = () => {
 
   const requireSecret = (path: string, envVar: string) => {
     const value = config.has(path) ? config.get<string>(path) : "";
-    if (!value || value.trim() === "" || /change-me|dev-only/i.test(value)) {
+    if (
+      !value ||
+      value.trim() === "" ||
+      /change-me|dev-only/i.test(value) ||
+      isFormerDefault(value)
+    ) {
       errors.push(
         `Missing or insecure "${path}" in production. Set the ${envVar} environment variable to a strong secret.`
       );
